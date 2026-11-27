@@ -737,6 +737,8 @@ function setConn(c){
   else { b.className += " local"; b.textContent = "로컬 저장"; b.title = "이 기기에 저장 중 · 설정에서 Firebase를 연결하면 함께 씁니다"; }
   var chip = $("#syncChip");
   if(chip) chip.innerHTML = (c === "live" ? "🟢 <span><b>실시간</b> 동기화</span>" : c === "err" ? "🔴 <span><b>연결 오류</b></span>" : c === "busy" ? "🟡 <span><b>연결 중</b></span>" : "📦 <span><b>로컬</b> 저장</span>");
+  var ms = $("#meetSub");
+  if(ms) ms.textContent = "함께 쓰는 회의 로그 · " + (c === "live" ? "실시간" : "이 기기에서");
 }
 
 function connectFirebase(silent){
