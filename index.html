@@ -755,6 +755,7 @@ function connectFirebase(silent){
     mode = "firebase";
     render();
     openStream();
+    startSafety();
     setConn("live");
     if(!silent) toast("Firebase에 연결했어요. 이제 실시간으로 함께 써요");
     return true;
@@ -773,11 +774,17 @@ function openStream(){
   try{
     es = new EventSource(url(""));
     var timer = null;
-    es.onopen = function(){ stopPolling(); if(mode === "firebase") setConn("live"); };
-    es.onmessage = function(){
+    function bump(){
       if(timer) clearTimeout(timer);
       timer = setTimeout(refreshRemote, 180);
-    };
+    }
+    es.onopen = function(){ stopPolling(); if(mode === "firebase") setConn("live"); };
+    es.onmessage = bump;
+    /* Firebase RTDB 스트림은 event: put / patch / keep-alive 처럼 이름 붙은 이벤트로 보낸다.
+       이름 붙은 이벤트는 onmessage로 오지 않으므로 따로 받아야 다른 기기의 변경이 바로 보인다. */
+    es.addEventListener("put", bump);
+    es.addEventListener("patch", bump);
+    es.addEventListener("keep-alive", function(){});
     es.onerror = function(){
       /* 스트림이 막힌 환경(권한·프록시)에서는 8초 폴링으로 계속 맞춰둔다 */
       startPolling();
@@ -786,8 +793,11 @@ function openStream(){
 }
 
 var pollTimer = null;
+var safetyTimer = null;
 function startPolling(){ if(!pollTimer) pollTimer = setInterval(refreshRemote, 8000); }
 function stopPolling(){ if(pollTimer){ clearInterval(pollTimer); pollTimer = null; } }
+/* 스트림이 조용히 끊긴 경우를 대비한 안전망: 45초마다 한 번씩 맞춰 둔다 */
+function startSafety(){ if(!safetyTimer) safetyTimer = setInterval(refreshRemote, 45000); }
 
 function refreshRemote(){
   if(mode !== "firebase") return;
